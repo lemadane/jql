@@ -1,0 +1,12 @@
+plugins { id 'application' }
+repositories { mavenCentral() }
+java { toolchain { languageVersion = JavaLanguageVersion.of(21) } }
+def bootVersion = providers.gradleProperty('springBootVersion').getOrElse('3.5.14')
+dependencies {
+    implementation project(':jql-spring')
+    implementation platform("org.springframework.boot:spring-boot-dependencies:${bootVersion}")
+    implementation 'org.springframework.boot:spring-boot-starter-web'
+    implementation 'org.springframework.boot:spring-boot-starter-jdbc'
+    implementation 'org.xerial:sqlite-jdbc:3.49.1.0'
+}
+application { mainClass = 'io.github.lemadane.jql.examples.spring.UserApplication' }

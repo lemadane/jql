@@ -1,0 +1,43 @@
+plugins { id 'java-library'; id 'maven-publish'; id 'signing' }
+repositories { mavenCentral() }
+java { toolchain { languageVersion = JavaLanguageVersion.of(21) }; withSourcesJar(); withJavadocJar() }
+def bootVersion = providers.gradleProperty('springBootVersion').getOrElse('3.5.14')
+dependencies {
+    api project(':')
+    implementation platform("org.springframework.boot:spring-boot-dependencies:${bootVersion}")
+    implementation 'org.springframework:spring-jdbc'
+    compileOnly 'org.springframework.boot:spring-boot-autoconfigure'
+    testImplementation 'org.springframework.boot:spring-boot-autoconfigure'
+    testImplementation platform('org.junit:junit-bom:5.11.4')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+    testImplementation 'org.xerial:sqlite-jdbc:3.49.1.0'
+    testRuntimeOnly 'org.slf4j:slf4j-nop:2.0.17'
+}
+test { useJUnitPlatform() }
+tasks.withType(Test).configureEach {
+    javaLauncher = javaToolchains.launcherFor {
+        languageVersion = JavaLanguageVersion.of(providers.gradleProperty('testJavaVersion').getOrElse('21'))
+    }
+}
+
+publishing {
+    publications {
+        mavenJava(MavenPublication) {
+            from components.java
+            pom {
+                name = 'Jql Spring Integration'
+                description = 'Spring transaction participation and Boot auto-configuration for Jql.'
+                url = 'https://github.com/lemadane/Jql'
+                licenses { license { name = 'MIT License'; url = 'https://opensource.org/license/mit' } }
+                developers { developer { id = 'lemadane'; name = 'Lemuel Adane' } }
+                scm { url = 'https://github.com/lemadane/Jql'; connection = 'scm:git:https://github.com/lemadane/Jql.git' }
+            }
+        }
+    }
+    repositories { maven { name = 'Staging'; url = rootProject.layout.buildDirectory.dir('staging') } }
+}
+signing {
+    def key = System.getenv('SIGNING_KEY')
+    if (key) { useInMemoryPgpKeys(key, System.getenv('SIGNING_PASSWORD')); sign publishing.publications.mavenJava }
+}

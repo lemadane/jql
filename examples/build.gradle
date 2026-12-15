@@ -1,0 +1,11 @@
+plugins { id 'application' }
+repositories { mavenCentral() }
+java { toolchain { languageVersion = JavaLanguageVersion.of(21) } }
+dependencies {
+    implementation project(':')
+    runtimeOnly 'org.xerial:sqlite-jdbc:3.49.1.0'
+    runtimeOnly 'org.postgresql:postgresql:42.7.8'
+    runtimeOnly 'com.mysql:mysql-connector-j:9.3.0'
+    runtimeOnly 'org.slf4j:slf4j-nop:2.0.17'
+}
+application { mainClass = 'io.github.lemadane.jql.examples.Standalone' }

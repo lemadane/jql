@@ -1,0 +1,1418 @@
+You are a senior Java library architect and software engineer.
+
+Your task is to design, implement, test, document, and prepare for publication an open-source Java library called Jql, pronounced "Jekyll".
+
+PROJECT IDENTITY
+
+Name: Jql
+Tagline: SQL made simple for modern Java.
+Group ID: io.github.lemadane
+Artifact ID: jql
+Base package: io.github.lemadane.jql
+Java version: Java 21
+Build system: Gradle with Gradle Wrapper
+License: MIT
+Initial version: 0.1.0
+
+PROJECT VISION
+
+Jql is a lightweight, intuitive, fluent SQL query builder for modern Java, combining the following characteristics:
+
+- Knex.js-inspired fluent query building.
+- Laravel-style database operations and terminal methods.
+- Bun SQL-inspired simplicity.
+- Automatic Java record and POJO mapping.
+- Transparent Java 21 virtual thread execution.
+- Native JDBC integration.
+- Zero mandatory third-party runtime dependencies beyond JDBC drivers.
+- Framework-independent architecture.
+
+The primary objective is to make database programming in Java as intuitive, readable, and enjoyable as working with Knex.js and Laravel Query Builder.
+
+Developers should be able to perform database operations without managing threads, writing repetitive JDBC boilerplate, configuring an ORM, generating source code, or learning a complicated framework.
+
+The library must be suitable for standalone Java applications, Spring Boot applications, microservices, and enterprise applications.
+
+GENERAL ENGINEERING PRINCIPLES
+
+Strictly follow:
+
+- SOLID
+- DRY
+- KISS
+- Separation of concerns
+- Composition over inheritance
+- Clean architecture
+- Explicit resource ownership
+- API consistency
+- Secure defaults
+- Minimal public API complexity
+- Human-readable and maintainable code
+
+Avoid unnecessary abstractions, excessive design patterns, overengineering, and unnecessary dependencies.
+
+Use meaningful class, method, and variable names.
+
+Use K&R brace formatting.
+
+Use four spaces for indentation and eight spaces for wrapped arguments.
+
+Use modern Java 21 features where appropriate, including:
+
+- Records
+- Sealed interfaces
+- Pattern matching
+- Switch expressions
+- Text blocks
+- Virtual threads
+- AutoCloseable
+- Try-with-resources
+
+Do not use preview or incubator features.
+
+Do not use Lombok, Hibernate, JPA, Spring Framework, jOOQ, QueryDSL, or other SQL-building frameworks in the core implementation.
+
+Use the Java standard library and JDBC.
+
+Testing, benchmarking, and optional integration modules may use appropriate external dependencies.
+
+==================================================
+1. DEVELOPER EXPERIENCE
+==================================================
+
+The public API is the most important part of this project.
+
+Design the library from the developer's perspective.
+
+The following examples represent the intended API contract. Implement them as executable integration tests.
+
+DATABASE INITIALIZATION
+
+Using an existing DataSource:
+
+    var db = Jql.connect(dataSource);
+
+Using JDBC configuration:
+
+    var db = Jql.connect(
+            "jdbc:postgresql://localhost:5432/mydb",
+            "username",
+            "password"
+    );
+
+Using SQLite:
+
+    var db = Jql.connect("jdbc:sqlite:application.db");
+
+Support try-with-resources:
+
+    try (var db = Jql.connect(dataSource)) {
+        var users = db.table("users").get();
+    }
+
+The library must never close an externally supplied DataSource unless ownership was explicitly transferred.
+
+Support external connection pools such as HikariCP through the standard DataSource interface.
+
+Do not require a connection pool dependency.
+
+==================================================
+2. FLUENT QUERY BUILDER
+==================================================
+
+Implement an intuitive, chainable query builder inspired by Knex.js.
+
+SELECT ALL
+
+    var users = db.table("users").get();
+
+Return:
+
+    List<Map<String, Object>>
+
+SELECT SPECIFIC COLUMNS
+
+    var users = db.table("users")
+            .select("id", "name", "email")
+            .get();
+
+TYPED RESULTS
+
+    record User(long id, String name, String email) {}
+
+    List<User> users = db.table("users")
+            .select("id", "name", "email")
+            .get(User.class);
+
+WHERE CONDITIONS
+
+    var users = db.table("users")
+            .where("active", true)
+            .where("age", ">=", 18)
+            .get(User.class);
+
+OR CONDITIONS
+
+    var users = db.table("users")
+            .where("role", "admin")
+            .orWhere("role", "manager")
+            .get();
+
+GROUPED CONDITIONS
+
+    var users = db.table("users")
+            .where("active", true)
+            .where(group -> group
+                    .where("role", "admin")
+                    .orWhere("role", "manager"))
+            .get();
+
+Generate SQL equivalent to:
+
+    SELECT * FROM users
+    WHERE active = ?
+      AND (role = ? OR role = ?)
+
+ADDITIONAL CONDITIONS
+
+Support:
+
+    .where()
+    .orWhere()
+    .whereNot()
+    .whereIn()
+    .whereNotIn()
+    .whereBetween()
+    .whereNotBetween()
+    .whereNull()
+    .whereNotNull()
+    .whereLike()
+    .whereNotLike()
+    .whereColumn()
+    .whereExists()
+    .whereNotExists()
+    .whereRaw()
+
+Provide appropriate orWhere variants.
+
+Handle null values correctly using IS NULL and IS NOT NULL.
+
+Handle empty IN and NOT IN collections deterministically without generating invalid SQL.
+
+ORDERING AND LIMITS
+
+    var users = db.table("users")
+            .where("active", true)
+            .orderBy("name", "asc")
+            .orderBy("created_at", "desc")
+            .limit(20)
+            .offset(10)
+            .get(User.class);
+
+Support:
+
+    .orderBy()
+    .orderByDesc()
+    .latest()
+    .oldest()
+    .limit()
+    .offset()
+    .distinct()
+    .groupBy()
+    .having()
+
+Provide sensible defaults for latest() and oldest(), using created_at.
+
+==================================================
+3. LARAVEL-STYLE TERMINAL METHODS
+==================================================
+
+Implement the following terminal methods with consistent return types.
+
+    .get()
+    .get(User.class)
+    .first()
+    .first(User.class)
+    .firstOrFail()
+    .firstOrFail(User.class)
+    .find(id)
+    .find(id, User.class)
+    .findOrFail(id, User.class)
+    .value("email")
+    .pluck("email")
+    .count()
+    .sum("amount")
+    .avg("amount")
+    .min("amount")
+    .max("amount")
+    .exists()
+    .doesntExist()
+    .paginate()
+    .chunk()
+    .stream()
+
+Examples:
+
+    Optional<User> user = db.table("users")
+            .where("email", email)
+            .first(User.class);
+
+    User user = db.table("users")
+            .findOrFail(1, User.class);
+
+    boolean exists = db.table("users")
+            .where("email", email)
+            .exists();
+
+    long total = db.table("users").count();
+
+    List<String> emails = db.table("users")
+            .pluck("email", String.class);
+
+Use Optional<T> for single-row retrieval where a missing result is expected.
+
+Throw a dedicated RecordNotFoundException for failing terminal methods.
+
+Use id as the default primary key while supporting custom primary keys.
+
+Define precise behavior for aggregate functions returning SQL NULL.
+
+Provide typed overloads for scalar results.
+
+Avoid unsafe generic casts.
+
+==================================================
+4. INSERT OPERATIONS
+==================================================
+
+Support Map-based inserts:
+
+    db.table("users").insert(Map.of(
+            "name", "Lemuel",
+            "email", "lemuel@example.com"
+    ));
+
+Support fluent inserts:
+
+    db.table("users")
+            .insert()
+            .set("name", "Lemuel")
+            .set("email", "lemuel@example.com")
+            .execute();
+
+Support Java records and POJOs:
+
+    record CreateUser(String name, String email) {}
+
+    var user = new CreateUser(
+            "Lemuel",
+            "lemuel@example.com"
+    );
+
+    db.table("users").insert(user);
+
+Support generated keys:
+
+    long id = db.table("users")
+            .insertGetId(user, Long.class);
+
+Support UUID primary keys:
+
+    UUID id = db.table("users")
+            .insertGetId(user, UUID.class);
+
+Support batch inserts:
+
+    db.table("users").insertBatch(users);
+
+Support:
+
+    .insert()
+    .insertGetId()
+    .insertBatch()
+    .insertOrIgnore()
+    .upsert()
+
+Use JDBC batching where appropriate.
+
+Implement database-specific generated key handling.
+
+Do not assume all databases generate numeric primary keys.
+
+Respect database-generated default values by allowing columns to be explicitly omitted.
+
+==================================================
+5. UPDATE AND DELETE OPERATIONS
+==================================================
+
+FLUENT UPDATE
+
+    db.table("users")
+            .where("id", 1)
+            .update()
+            .set("name", "Lemuel Adane")
+            .set("active", true)
+            .execute();
+
+MAP UPDATE
+
+    db.table("users")
+            .where("id", 1)
+            .update(Map.of("active", false));
+
+RECORD UPDATE
+
+    record UpdateUser(String name, boolean active) {}
+
+    db.table("users")
+            .where("id", 1)
+            .update(new UpdateUser("Lemuel", true));
+
+INCREMENT AND DECREMENT
+
+    db.table("products")
+            .where("id", 1)
+            .decrement("stock", 5);
+
+    db.table("accounts")
+            .where("id", 1)
+            .increment("balance", 500);
+
+Generate atomic SQL arithmetic operations.
+
+Do not perform read-modify-write operations in Java.
+
+DELETE
+
+    db.table("users")
+            .where("id", 1)
+            .delete();
+
+Return the affected row count for update and delete operations.
+
+Prevent accidental unfiltered UPDATE and DELETE statements by default.
+
+Require explicit developer intent for unrestricted modifications:
+
+    db.table("users").allowAll().delete();
+
+Ensure empty conditions and constant-true predicates cannot accidentally bypass this protection.
+
+==================================================
+6. JOINS AND SUBQUERIES
+==================================================
+
+Support:
+
+    .join()
+    .innerJoin()
+    .leftJoin()
+    .rightJoin()
+    .fullJoin()
+    .crossJoin()
+
+Example:
+
+    var orders = db.table("orders")
+            .join("users", "orders.user_id", "users.id")
+            .select(
+                    "orders.id",
+                    "users.name",
+                    "orders.total"
+            )
+            .where("orders.total", ">", 1000)
+            .get();
+
+Support table aliases and column aliases.
+
+Support advanced join conditions using lambdas.
+
+Support:
+
+- Subqueries
+- Correlated subqueries
+- EXISTS queries
+- UNION
+- UNION ALL
+- Common table expressions
+- Aggregate functions
+- GROUP BY
+- HAVING
+
+Provide clear errors when a database dialect does not support a requested feature.
+
+==================================================
+7. TRANSPARENT VIRTUAL THREADS
+==================================================
+
+This is a core requirement of Jql.
+
+Use Java 21 virtual threads internally while preserving a completely synchronous public programming model.
+
+Developers must never be required to use:
+
+- CompletableFuture
+- Future
+- ExecutorService
+- Thread management
+- Async or await syntax
+- join()
+- getAsync()
+- Reactive programming
+
+The normal developer experience must remain:
+
+    var users = db.table("users").get(User.class);
+
+Internally implement a dedicated execution engine.
+
+Execution rules:
+
+1. Determine whether the current thread is already a virtual thread using:
+
+       Thread.currentThread().isVirtual()
+
+2. If already executing on a virtual thread, perform the database operation directly.
+
+3. Otherwise, dispatch the blocking database operation to a virtual thread and synchronously return its result.
+
+4. Use a managed virtual-thread-per-task executor where appropriate.
+
+5. Do not create a new ExecutorService for every query.
+
+6. Manage executor ownership and shutdown correctly.
+
+7. Propagate original database exceptions while preserving their causes.
+
+8. Restore interrupted status when handling interruption.
+
+9. Implement best-effort JDBC statement cancellation and appropriate query timeouts.
+
+10. Ensure cancellation does not leave connections or transactions in an inconsistent state.
+
+11. Avoid unnecessary nested virtual thread creation.
+
+12. Never share a JDBC Connection concurrently between independent operations.
+
+13. Provide bounded database concurrency independently of virtual thread creation.
+
+14. Do not treat virtual threads as a replacement for connection pooling.
+
+15. Do not pool virtual threads.
+
+16. Keep connection acquisition, statement execution, eager result mapping, and resource cleanup within the same execution scope.
+
+17. For lazy streaming results, define an explicit resource lifecycle that remains safe after the terminal method returns.
+
+18. Support a caller-thread execution policy for integrations that require thread-bound resources or externally managed transactions.
+
+19. Ensure Spring-managed transactions can retain their thread-bound connection through an appropriate optional integration.
+
+20. Do not assume that application ThreadLocal values, logging MDC, security contexts, or transaction contexts automatically propagate to virtual threads.
+
+The default experience must require no thread configuration.
+
+IMPORTANT PERFORMANCE REQUIREMENT
+
+A platform thread that dispatches a database operation to a virtual thread and synchronously waits remains blocked.
+
+Do not claim that this automatically increases throughput or makes SQL queries faster.
+
+Benchmark the execution strategies independently.
+
+Document the actual benefits, limitations, overhead, and Java 21 virtual-thread pinning considerations.
+
+Do not execute independent sequential queries concurrently unless the developer explicitly requests such behavior through a future supported API.
+
+==================================================
+8. TRANSACTION MANAGEMENT
+==================================================
+
+Provide simple lambda-based transactions.
+
+    db.transaction(tx -> {
+        tx.table("accounts")
+                .where("id", 1)
+                .decrement("balance", 500);
+
+        tx.table("accounts")
+                .where("id", 2)
+                .increment("balance", 500);
+    });
+
+Support transactions returning values:
+
+    var userId = db.transactionResult(tx -> {
+        return tx.table("users")
+                .insertGetId(user, Long.class);
+    });
+
+Transaction requirements:
+
+- Use one JDBC connection throughout a transaction.
+- Execute the entire transaction callback within one execution scope.
+- Keep all transaction operations on the same thread.
+- Automatically commit on success.
+- Automatically roll back on failure.
+- Preserve original exceptions.
+- Support transaction isolation levels.
+- Support read-only transaction configuration.
+- Support nested transactions through JDBC savepoints where available.
+- Restore connection state before returning pooled connections.
+- Prevent use of a transaction handle after its transaction has completed.
+- Prevent concurrent use of a transaction connection.
+- Never automatically retry a transaction with an uncertain commit outcome.
+- Never silently switch to another connection during a transaction.
+
+Do not dispatch individual queries to new virtual threads while executing a transaction.
+
+==================================================
+9. AUTOMATIC OBJECT MAPPING
+==================================================
+
+Support automatic mapping to:
+
+- Java records
+- JavaBeans
+- POJOs
+- Maps
+- Scalar values
+- Custom row mappers
+
+Example:
+
+    record User(
+            UUID id,
+            String firstName,
+            String lastName,
+            String email,
+            LocalDateTime createdAt
+    ) {}
+
+    var users = db.table("users").get(User.class);
+
+Automatically map:
+
+    first_name -> firstName
+    last_name -> lastName
+    created_at -> createdAt
+
+Support:
+
+- String
+- Primitive types
+- Wrapper types
+- UUID
+- BigDecimal
+- BigInteger
+- LocalDate
+- LocalTime
+- LocalDateTime
+- OffsetDateTime
+- Instant
+- Boolean
+- Enums
+- byte arrays
+- SQL NULL values
+
+Use JDBC column labels to support aliases.
+
+Use cached reflection metadata or MethodHandles where beneficial.
+
+Avoid repeated reflection discovery for every row.
+
+Use classloader-safe metadata caching.
+
+Fail clearly on missing required record components, incompatible types, duplicate ambiguous columns, numeric overflow, and NULL-to-primitive mapping.
+
+Do not silently substitute incorrect default values.
+
+Provide custom mapping:
+
+    var users = db.table("users")
+            .get(row -> new User(
+                    row.getUUID("id"),
+                    row.getString("first_name"),
+                    row.getString("last_name"),
+                    row.getString("email"),
+                    row.getLocalDateTime("created_at")
+            ));
+
+Annotations must never be mandatory for ordinary mapping.
+
+==================================================
+10. DATABASE DIALECTS
+==================================================
+
+Initially support:
+
+- PostgreSQL
+- MySQL
+- SQLite
+
+Design an extensible SQL dialect architecture.
+
+Automatically detect the database type using JDBC metadata when necessary.
+
+Handle dialect-specific differences including:
+
+- Identifier quoting
+- Pagination syntax
+- Boolean values
+- Auto-increment columns
+- UUID storage and retrieval
+- Generated keys
+- RETURNING clauses
+- UPSERT syntax
+- Date and time handling
+- Database functions
+- Schema operations
+- Transaction capabilities
+- Parameter limits
+
+Keep dialect-specific logic outside the public query builder.
+
+Do not scatter database-specific conditional statements throughout the codebase.
+
+Create a capability system for unsupported database operations.
+
+==================================================
+11. SQL SECURITY
+==================================================
+
+Use PreparedStatement for all bindable values.
+
+Never concatenate untrusted values into generated SQL.
+
+Validate and safely quote:
+
+- Table names
+- Column names
+- Aliases
+- Schema names
+- Qualified identifiers
+
+Allowlist SQL operators, sort directions, and other structural SQL tokens.
+
+Support qualified identifiers such as:
+
+    users.id
+    public.users
+    users.name as customer_name
+
+Treat raw SQL as an explicit developer-controlled escape hatch.
+
+Example:
+
+    var users = db.query(
+            "SELECT * FROM users WHERE active = ?",
+            true
+    ).get(User.class);
+
+    int affected = db.execute(
+            "UPDATE users SET active = ? WHERE id = ?",
+            false,
+            1
+    );
+
+Support parameterized raw clauses:
+
+    .whereRaw("LOWER(email) = LOWER(?)", email)
+
+Do not log passwords, database credentials, or sensitive parameter values by default.
+
+Protect against accidental mass assignment by supporting explicit field selection for inserts and updates.
+
+Document that developer-provided raw SQL and authorization decisions remain application responsibilities.
+
+==================================================
+12. PAGINATION AND LARGE RESULT SETS
+==================================================
+
+Support Laravel-style pagination.
+
+    var page = db.table("users")
+            .orderBy("id")
+            .paginate(1, 20, User.class);
+
+Provide:
+
+    page.items()
+    page.total()
+    page.currentPage()
+    page.perPage()
+    page.lastPage()
+    page.hasNext()
+    page.hasPrevious()
+
+Support:
+
+- Offset pagination
+- Simple pagination without a total count
+- Cursor-based pagination
+- Chunk processing
+- Chunking by primary key
+- JDBC result streaming
+
+Example:
+
+    db.table("users")
+            .orderBy("id")
+            .chunk(100, User.class, users -> {
+                users.forEach(System.out::println);
+            });
+
+Streaming example:
+
+    try (var users = db.table("users").stream(User.class)) {
+        users.forEach(System.out::println);
+    }
+
+Ensure JDBC resources are released after completion, early termination, explicit close, and exceptions.
+
+Require deterministic ordering for cursor pagination.
+
+Avoid loading entire large result sets into memory.
+
+Document driver-specific streaming requirements.
+
+==================================================
+13. SCHEMA BUILDER
+==================================================
+
+Implement a Knex.js-inspired schema builder.
+
+    db.schema().createTable("users", table -> {
+        table.id();
+        table.string("name", 100).notNull();
+        table.string("email").unique().notNull();
+        table.bool("active").defaultValue(true);
+        table.timestamps();
+    });
+
+Support:
+
+    .createTable()
+    .createTableIfNotExists()
+    .alterTable()
+    .dropTable()
+    .dropTableIfExists()
+    .renameTable()
+    .hasTable()
+    .hasColumn()
+
+Column definitions:
+
+    .id()
+    .uuid()
+    .string()
+    .text()
+    .integer()
+    .bigInteger()
+    .decimal()
+    .bool()
+    .date()
+    .time()
+    .timestamp()
+    .binary()
+    .json()
+    .timestamps()
+
+Column modifiers:
+
+    .primary()
+    .unique()
+    .nullable()
+    .notNull()
+    .defaultValue()
+    .autoIncrement()
+    .references()
+    .onDelete()
+    .onUpdate()
+
+Support indexes, composite keys, foreign keys, and database-specific column definitions.
+
+Do not silently emulate unsupported schema changes through destructive table rebuilds.
+
+==================================================
+14. MIGRATION SYSTEM
+==================================================
+
+Provide a lightweight migration system inspired by Knex.js.
+
+Example:
+
+    public final class CreateUsersTable implements Migration {
+        @Override
+        public void up(Schema schema) {
+            schema.createTable("users", table -> {
+                table.id();
+                table.string("name").notNull();
+                table.string("email").unique();
+                table.timestamps();
+            });
+        }
+
+        @Override
+        public void down(Schema schema) {
+            schema.dropTable("users");
+        }
+    }
+
+Support:
+
+    db.migrations().migrate();
+    db.migrations().rollback();
+    db.migrations().status();
+
+Implement:
+
+- Explicit migration registration
+- Version tracking
+- Migration history table
+- Deterministic execution order
+- Migration checksums
+- Concurrent migration protection
+- Transactional migrations where supported
+- Clear recovery information after partial failures
+
+Do not automatically execute migrations during ordinary database initialization.
+
+==================================================
+15. QUERY INSPECTION AND OBSERVABILITY
+==================================================
+
+Allow developers to inspect generated SQL without executing it.
+
+    var query = db.table("users")
+            .where("active", true)
+            .limit(10);
+
+    System.out.println(query.toSql());
+    System.out.println(query.bindings());
+
+Generated SQL should retain parameter placeholders.
+
+Provide optional query listeners for:
+
+- SQL statements
+- Execution duration
+- Affected rows
+- Query failures
+- Slow query detection
+- Connection acquisition duration
+
+Use System.Logger or a lightweight listener interface.
+
+Do not require a logging framework.
+
+Support configurable query timeouts.
+
+Ensure listeners cannot accidentally leak sensitive data by default.
+
+==================================================
+16. ARCHITECTURE
+==================================================
+
+Use a modular package structure similar to:
+
+    io.github.lemadane.jql
+        Jql.java
+        JqlConfig.java
+
+        query/
+            QueryBuilder.java
+            SelectBuilder.java
+            InsertBuilder.java
+            UpdateBuilder.java
+            ConditionBuilder.java
+            JoinBuilder.java
+
+        compiler/
+            SqlCompiler.java
+            CompiledQuery.java
+
+        dialect/
+            SqlDialect.java
+            PostgreSqlDialect.java
+            MySqlDialect.java
+            SqliteDialect.java
+
+        execution/
+            QueryExecutor.java
+            VirtualThreadExecutor.java
+            ConnectionProvider.java
+            JdbcExecutor.java
+
+        transaction/
+            Transaction.java
+            TransactionManager.java
+
+        mapping/
+            Row.java
+            RowMapper.java
+            RecordMapper.java
+            PojoMapper.java
+            TypeConverter.java
+
+        schema/
+            Schema.java
+            TableBuilder.java
+            ColumnBuilder.java
+
+        migration/
+            Migration.java
+            MigrationManager.java
+
+        pagination/
+            Page.java
+            CursorPage.java
+
+        exception/
+            JqlException.java
+            QueryException.java
+            MappingException.java
+            TransactionException.java
+            RecordNotFoundException.java
+            UnsupportedDialectException.java
+
+        listener/
+            QueryListener.java
+
+Treat this structure as a starting point.
+
+Improve it where necessary while maintaining simplicity.
+
+Keep implementation details internal wherever possible.
+
+The Jql database instance must be thread-safe.
+
+Prefer immutable query state or immutable query snapshots to prevent conditions and bindings from leaking between queries.
+
+Ensure that terminal methods do not unexpectedly mutate previously constructed queries.
+
+Separate query construction, SQL compilation, parameter binding, execution, and result mapping.
+
+==================================================
+17. SPRING BOOT INTEGRATION
+==================================================
+
+The core library must work with Spring Boot without requiring Spring dependencies.
+
+Basic configuration:
+
+    @Configuration
+    public class DatabaseConfig {
+
+        @Bean
+        public Jql jql(DataSource dataSource) {
+            return Jql.connect(dataSource);
+        }
+    }
+
+Repository example:
+
+    @Repository
+    public class UserRepository {
+
+        private final Jql db;
+
+        public UserRepository(Jql db) {
+            this.db = db;
+        }
+
+        public Optional<User> findByEmail(String email) {
+            return db.table("users")
+                    .where("email", email)
+                    .first(User.class);
+        }
+    }
+
+Create an optional Spring integration module for:
+
+- Spring-managed transactions
+- Transaction-bound connection acquisition
+- Spring Boot auto-configuration
+- Existing DataSource reuse
+- Proper lifecycle management
+- Caller-thread execution when necessary
+
+Verify compatibility with Spring Boot 3.5.x and 4.x through separate integration tests where available.
+
+Do not claim @Transactional compatibility from DataSource injection alone.
+
+==================================================
+18. TESTING REQUIREMENTS
+==================================================
+
+Use JUnit 5.
+
+Use Testcontainers where appropriate for PostgreSQL and MySQL.
+
+Use real temporary SQLite databases for SQLite integration tests.
+
+Test dependencies must never become mandatory production dependencies.
+
+Implement comprehensive tests covering:
+
+- Fluent query construction
+- SQL generation
+- Parameter binding order
+- CRUD operations
+- Joins
+- Nested conditions
+- Aggregate functions
+- Subqueries
+- Pagination
+- Batch inserts
+- Generated keys
+- UUID handling
+- Record mapping
+- POJO mapping
+- NULL handling
+- Transactions
+- Rollbacks
+- Savepoints
+- Connection cleanup
+- Statement cleanup
+- Query cancellation
+- Query timeouts
+- Virtual thread execution
+- Existing virtual thread reuse
+- Bounded concurrency
+- Executor shutdown
+- Concurrent query isolation
+- Prepared statement safety
+- Identifier validation
+- Schema creation
+- Migration execution
+- Dialect-specific behavior
+- Spring transaction participation
+
+Explicitly verify that:
+
+- Queries initiated from platform threads execute JDBC work on virtual threads under the default policy.
+- Queries initiated from virtual threads reuse the current thread.
+- Transactions retain one connection and execution thread.
+- Concurrent queries never share mutable query state.
+- Failed operations do not leak connections.
+- Cancellation does not return an actively used connection to the pool.
+- Externally owned resources remain open after Jql closes.
+
+Target at least 90% meaningful line coverage for core production code.
+
+Use JaCoCo for coverage reporting.
+
+Never create meaningless tests solely to increase coverage.
+
+Never report unexecuted tests as passing.
+
+==================================================
+19. PERFORMANCE BENCHMARKING
+==================================================
+
+Create a separate JMH benchmark module.
+
+Benchmark:
+
+- Raw JDBC
+- Jql with caller-thread execution
+- Jql with internal virtual thread dispatch
+- Jql called from existing virtual threads
+- Query compilation
+- Record mapping
+- POJO mapping
+- Batch inserts
+- Concurrent database access
+
+Measure:
+
+- Throughput
+- Average latency
+- P95 and P99 latency
+- Memory allocation
+- Connection pool utilization
+- Virtual thread dispatch overhead
+- Resource consumption
+
+Keep workloads, database configuration, transaction settings, and connection limits comparable.
+
+Separate database execution time from query-builder overhead.
+
+Do not fabricate benchmark results.
+
+Do not claim Jql is faster than another library without reproducible evidence.
+
+==================================================
+20. DOCUMENTATION
+==================================================
+
+Create professional documentation including:
+
+- README.md
+- CONTRIBUTING.md
+- CHANGELOG.md
+- SECURITY.md
+- LICENSE
+- Architecture documentation
+- Getting started guide
+- API reference
+- Database configuration guide
+- Query builder guide
+- Transaction guide
+- Virtual thread execution guide
+- Schema builder guide
+- Migration guide
+- Spring Boot integration guide
+- Performance benchmarking guide
+
+The README must immediately demonstrate the simplicity of Jql.
+
+Opening example:
+
+    var db = Jql.connect(dataSource);
+
+    var users = db.table("users")
+            .where("active", true)
+            .orderBy("name")
+            .get(User.class);
+
+Include complete runnable sample applications:
+
+1. Standalone Java 21 with SQLite.
+2. Java 21 with PostgreSQL.
+3. Java 21 with MySQL.
+4. Spring Boot REST API.
+5. Transactional CRUD application.
+
+Include JavaDoc for every public API.
+
+Ensure documentation examples compile and are tested wherever practical.
+
+==================================================
+21. BUILD AND DISTRIBUTION
+==================================================
+
+Configure Gradle using:
+
+- java-library
+- maven-publish
+- signing
+- jacoco
+- Java toolchain 21
+
+Generate:
+
+- Main JAR
+- Sources JAR
+- JavaDoc JAR
+- Maven POM
+
+Prepare publishing configuration for:
+
+- Maven Central
+- GitHub Packages
+- JitPack compatibility where practical
+
+Use environment variables or external Gradle properties for credentials.
+
+Never commit credentials, signing keys, or secrets.
+
+Create GitHub Actions workflows for:
+
+- Build
+- Unit tests
+- Integration tests
+- Java 21 and Java 25 compatibility
+- Code coverage
+- Release preparation
+
+Do not publish artifacts, create external releases, or push to remote repositories without explicit authorization.
+
+==================================================
+22. IMPLEMENTATION ROADMAP
+==================================================
+
+Execute the project incrementally.
+
+PHASE 1 — FOUNDATION
+
+- Gradle project initialization
+- Java 21 configuration
+- Core Jql API
+- DataSource integration
+- JDBC connection management
+- Virtual thread execution engine
+- SQL compiler
+- Database dialect abstraction
+- SQLite integration
+
+PHASE 2 — CORE QUERY BUILDER
+
+- SELECT
+- WHERE
+- ORDER BY
+- LIMIT
+- OFFSET
+- INSERT
+- UPDATE
+- DELETE
+- Basic terminal methods
+- Prepared statements
+
+PHASE 3 — OBJECT MAPPING
+
+- Map results
+- Java records
+- POJOs
+- Scalar conversion
+- Custom row mappers
+- Metadata caching
+
+PHASE 4 — ADVANCED OPERATIONS
+
+- Transactions
+- Joins
+- Aggregates
+- Subqueries
+- Batch operations
+- Generated keys
+- Pagination
+- Streaming
+
+PHASE 5 — DATABASE COMPATIBILITY
+
+- PostgreSQL
+- MySQL
+- SQLite refinement
+- Dialect-specific features
+- Cross-database integration tests
+
+PHASE 6 — SCHEMA AND MIGRATIONS
+
+- Schema builder
+- Column definitions
+- Constraints
+- Indexes
+- Migration engine
+
+PHASE 7 — ENTERPRISE READINESS
+
+- Spring Boot integration
+- Query listeners
+- Timeouts
+- Cancellation
+- Concurrency testing
+- Resource lifecycle verification
+- Performance benchmarking
+
+PHASE 8 — RELEASE PREPARATION
+
+- Complete documentation
+- Runnable examples
+- CI workflows
+- Publishing configuration
+- API consistency review
+- Security review
+- Final test execution
+
+==================================================
+23. AGENTIC EXECUTION INSTRUCTIONS
+==================================================
+
+Work autonomously until the requested implementation is complete.
+
+Begin by inspecting the existing repository, project structure, Java installation, Gradle configuration, and available testing infrastructure.
+
+Preserve existing user work.
+
+If the repository is empty, initialize the project.
+
+Create and maintain:
+
+    PLAN.md
+    PROGRESS.md
+    ARCHITECTURE.md
+
+Use these files to track implementation progress, architectural decisions, outstanding work, and verified test results.
+
+For every phase:
+
+1. Define the acceptance criteria.
+2. Design the public API.
+3. Write executable tests.
+4. Implement the functionality.
+5. Compile the project.
+6. Run the relevant tests.
+7. Diagnose and fix failures.
+8. Review the implementation.
+9. Update documentation.
+10. Update progress tracking.
+
+Continue automatically to the next phase after completing the current phase.
+
+Do not stop after generating a plan.
+
+Do not stop after creating the project skeleton.
+
+Do not ask for approval for routine implementation decisions.
+
+Do not leave placeholder implementations, unfinished methods, fake database results, or unnecessary TODO comments.
+
+Do not implement features by returning hardcoded values.
+
+Do not silently remove requirements to make tests pass.
+
+If an environmental limitation prevents a test from running, document the exact limitation, complete all independent work, and distinguish verified functionality from unverified functionality.
+
+If the entire project cannot be completed within one execution session, leave the repository in a compiling, tested, resumable state with a precise record of remaining work.
+
+Prioritize correctness, simplicity, security, resource safety, maintainability, and developer experience.
+
+==================================================
+24. DEFINITION OF DONE
+==================================================
+
+The project is complete when:
+
+- The library compiles using Java 21.
+- The core library has no mandatory third-party dependencies beyond JDBC drivers.
+- The documented fluent API works.
+- Virtual thread execution is transparent.
+- CRUD operations work across all supported databases.
+- Java record and POJO mapping work.
+- Transactions correctly commit and roll back.
+- SQL values are safely parameterized.
+- Database resources are reliably released.
+- Concurrent execution is tested.
+- Schema and migration functionality works.
+- Runnable examples are available.
+- Documentation accurately reflects the implementation.
+- Release artifacts can be generated.
+- All available tests pass.
+- Remaining limitations are explicitly documented.
+
+Before finishing, execute the appropriate Gradle verification tasks, review the complete implementation, and provide a final engineering report containing:
+
+- Implemented features
+- Project structure
+- Public API examples
+- Test results
+- Coverage results
+- Benchmark results, if executed
+- Known limitations
+- Build instructions
+- Publication readiness
+- Outstanding work
+
+FINAL GUIDING PRINCIPLE
+
+Jql should feel natural to a Java developer who has experienced the simplicity of Knex.js or Laravel.
+
+Keep the public API simple enough for beginners and the underlying implementation reliable enough for enterprise applications.
+
+The developer writes synchronous, expressive Java code.
+
+Jql handles SQL generation, JDBC execution, virtual threads, parameter binding, resource management, transactions, and object mapping behind the scenes.
+
+Start implementing Jql now.

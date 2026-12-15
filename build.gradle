@@ -1,0 +1,79 @@
+plugins {
+    id 'java-library'
+    id 'maven-publish'
+    id 'signing'
+    id 'jacoco'
+}
+group = 'io.github.lemadane'
+version = '0.1.0'
+allprojects { group = rootProject.group; version = rootProject.version }
+repositories { mavenCentral() }
+java {
+    toolchain { languageVersion = JavaLanguageVersion.of(21) }
+    withSourcesJar()
+    withJavadocJar()
+}
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8'; options.release = 21 }
+dependencies {
+    testImplementation platform('org.junit:junit-bom:5.11.4')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+    testImplementation 'org.xerial:sqlite-jdbc:3.49.1.0'
+    testRuntimeOnly 'org.postgresql:postgresql:42.7.8'
+    testRuntimeOnly 'com.oracle.database.jdbc:ojdbc11:23.26.0.0.0'
+    testRuntimeOnly 'com.mysql:mysql-connector-j:9.3.0'
+    testRuntimeOnly 'org.slf4j:slf4j-nop:2.0.17'
+}
+test { useJUnitPlatform(); finalizedBy jacocoTestReport }
+jacoco { toolVersion = '0.8.14' }
+jacocoTestReport { dependsOn test; reports { xml.required = true; html.required = true } }
+jacocoTestCoverageVerification {
+    violationRules { rule { limit { counter = 'LINE'; minimum = 0.90 } } }
+}
+publishing {
+    publications {
+        mavenJava(MavenPublication) {
+            from components.java
+            pom {
+                name = 'Jql'
+                description = 'SQL made simple for modern Java.'
+                url = 'https://github.com/lemadane/Jql'
+                licenses { license { name = 'MIT License'; url = 'https://opensource.org/license/mit' } }
+                developers { developer { id = 'lemadane'; name = 'Lemuel Adane' } }
+                scm { url = 'https://github.com/lemadane/Jql'; connection = 'scm:git:https://github.com/lemadane/Jql.git' }
+            }
+        }
+    }
+    repositories {
+        maven {
+            name = 'GitHubPackages'
+            url = uri('https://maven.pkg.github.com/lemadane/Jql')
+            credentials { username = System.getenv('GITHUB_ACTOR'); password = System.getenv('GITHUB_TOKEN') }
+        }
+    }
+}
+signing {
+    def key = System.getenv('SIGNING_KEY')
+    if (key) { useInMemoryPgpKeys(key, System.getenv('SIGNING_PASSWORD')); sign publishing.publications.mavenJava }
+}
+
+check.dependsOn jacocoTestCoverageVerification
+jacocoTestCoverageVerification.dependsOn test
+publishing.repositories {
+    maven { name = 'Staging'; url = layout.buildDirectory.dir('staging') }
+}
+tasks.register('centralBundle', Zip) {
+    dependsOn 'publishMavenJavaPublicationToStagingRepository', ':jql-spring:publishMavenJavaPublicationToStagingRepository'
+    from layout.buildDirectory.dir('staging')
+    exclude '**/maven-metadata*'
+    archiveFileName = "jql-${version}-central-bundle.zip"
+    destinationDirectory = layout.buildDirectory.dir('distributions')
+}
+tasks.withType(Test).configureEach {
+    javaLauncher = javaToolchains.launcherFor {
+        languageVersion = JavaLanguageVersion.of(providers.gradleProperty('testJavaVersion').getOrElse('21'))
+    }
+    inputs.property('postgresEnabled', providers.environmentVariable('JQL_POSTGRES_URL').isPresent())
+    inputs.property('oracleEnabled', providers.environmentVariable('JQL_ORACLE_URL').isPresent())
+    inputs.property('mysqlEnabled', providers.environmentVariable('JQL_MYSQL_URL').isPresent())
+}
