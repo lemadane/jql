@@ -1,6 +1,6 @@
 # Implementation progress
 
-Status: **tested, resumable implementation; the complete requested specification is not finished**. No public artifacts or releases were found in the latest registry verification. The GitHub remote is configured and the initial commit is pushed; the initial hosted Verify workflow failed. The original acceptance contract is preserved in docs/REQUIREMENTS.txt.
+Status: **v0.1.0 released on GitHub; the complete requested specification is not finished**. On 2026-12-16, live GitHub checks confirmed the release, successful Verify workflows, and successful GitHub Packages publication with artifact checksum verification. Maven Central now reports PUBLISHED; all 20 public payload/signature downloads match the signed release bundle. See the dated release verification in ENGINEERING_REPORT.md. The original acceptance contract is preserved in docs/REQUIREMENTS.txt.
 
 ## Virtual-thread requirement update
 
@@ -17,7 +17,7 @@ The latest user requirement supersedes the original caller-thread option in docs
 | 5 Compatibility | Real SQLite and PostgreSQL CRUD/keys/transactions; MySQL smoke contract passed on MariaDB 10.11.14; actual MySQL 8.4.13 integration contract passed | broader cross-database schema/temporal/cancellation matrix |
 | 6 Schema/migrations | Create/drop/rename/metadata/indexes, column DSL, primary/unique/reference constraints, lock/checksum/history/rollback migrations | alterTable, arbitrary autoIncrement modifier, composite foreign keys/custom types, MySQL partial-DDL recovery, stronger first-run initialization-race handling |
 | 7 Enterprise | Spring transaction adapter and Boot 3.5/4 tests; cancellation, cleanup and concurrency tests; eager-query listener; JMH module | Complete stream/batch/key listener events, fault injection around failed rollback/commit/state restoration, shared-server/pool benchmark campaigns |
-| 8 Release | Guides, runnable examples, JavaDoc/source/main JARs and POMs, unsigned Central bundle, CI, coverage gate | JavaDoc tag/warning cleanup, maintainer API/security audit, signed Central validation and namespace ownership, successful hosted CI and JitPack verification |
+| 8 Release | Guides, runnable examples, JavaDoc/source/main JARs and POMs, unsigned Central bundle, CI, coverage gate | JavaDoc tag/warning cleanup, maintainer API/security audit, signed Central validation and namespace ownership, ongoing hosted CI; JitPack evidence is recorded below |
 
 ## Design and behavioral limits
 
@@ -73,3 +73,54 @@ setup, deployment templates and a ten-case evaluator for reference requests or e
 generated model predictions. Per user instruction, no paid model calls were made.
 Build/test evidence is recorded in ENGINEERING_REPORT.md. Public deployment and OAuth
 identity-provider integration are environment-specific operations, not performed here.
+
+## Release verification resumed (2026-12-16)
+
+The latest implementation commit is `c1ddf61`. Live GitHub checks confirm
+[v0.1.0](https://github.com/lemadane/jql/releases/tag/v0.1.0) with MCP ZIP/TAR assets.
+[Publish run 49801611738](https://github.com/lemadane/jql/actions/runs/49801611738)
+succeeded, including download/checksum verification of both Maven modules.
+Verify runs for main and the release tag also succeeded. Earlier failure and
+unpublished statements above describe their original checkpoints.
+
+Saved JitPack evidence contains eight verified artifact downloads; this resume did
+not initiate another JitPack build. `scripts/publish-central.py validate` currently
+rejects the local bundle because signatures are missing, and no local Central
+deployment state exists. The user subsequently authorized publication to GitHub Packages, JitPack and Maven
+Central. Next release step: unlock the configured GPG key locally, prepare and
+validate a signed bundle, then upload and publish it under that authorization. No remote
+mutation was performed during this resume.
+
+### Authorized publication follow-up
+
+Live JitPack status is `ok` for tag `v0.1.0` at `c1ddf61`, with both modules.
+All eight artifact downloads match the saved SHA-256 evidence; the Spring POM
+correctly depends on `com.github.lemadane.jql:jql:v0.1.0`. GitHub's successful
+publication log confirms all eight Maven artifact checksum checks.
+The Central core POM returns HTTP 404. Configured Central credentials and a GPG
+key are present, but a noninteractive signing probe fails with `No pinentry`.
+The user has been asked to unlock the key locally; no passphrase should be sent
+in chat. Publication authorization remains valid once signing is available.
+
+### Central publication submitted after key unlock
+
+The user unlocked the configured GPG key. The signing probe and
+`./gradlew centralBundle -PsignWithGpg --console=plain` passed after clearing
+only generated staging output. Local validation verified ten signed payloads.
+Central accepted deployment `467e9b3e-7772-44eb-90f9-73dc5cb82776` as
+`VALIDATED` for both modules; publication was then requested under the user's
+existing authorization. Latest observed state is `PUBLISHING`; public downloads
+are still pending. Do not upload a duplicate deployment or republish this version.
+Resume with `python3 scripts/publish-central.py status` and verify public artifacts
+against the signed bundle once Central reports `PUBLISHED`.
+
+## Public Central verification and README installation guide
+
+Central deployment `467e9b3e-7772-44eb-90f9-73dc5cb82776` now reports
+`PUBLISHED`. All 20 public payload/signature files for core and Spring match the
+submitted bundle by SHA-256. Evidence: `build/central-download-verification.json`.
+This supersedes the earlier unsigned-bundle and propagation checkpoints.
+
+README.md now prominently links Maven Central, GitHub Packages and JitPack,
+with Gradle installation examples for each, optional Spring coordinates,
+GitHub authentication guidance and the JitPack `v0.1.0` tag distinction.

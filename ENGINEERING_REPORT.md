@@ -154,3 +154,92 @@ Per user preference, no paid model calls were made. No public endpoint, OAuth pr
 external release or package publication was provisioned. The real-server matrix and
 production infrastructure still require their actual deployment environment; the
 local SQLite/HTTP evidence is not presented as verification of those environments.
+
+## Resumed release verification (2026-12-16)
+
+The interrupted work was identified from commit `c1ddf61`, local release evidence,
+and live read-only GitHub checks. The earlier unpublished/failed-CI statements in
+this report remain historical observations, superseded by this checkpoint.
+
+- [GitHub v0.1.0](https://github.com/lemadane/jql/releases/tag/v0.1.0) was published
+  at 2026-12-16T12:58:42Z and contains MCP ZIP and TAR distributions.
+- [Publish run 49801611738](https://github.com/lemadane/jql/actions/runs/49801611738)
+  succeeded, including GitHub Packages publication and download/checksum checks.
+  Its saved evidence in `build/github-release-evidence/build/github-package-verification.json`
+  records eight verified files: POM, main, sources and JavaDoc for both libraries.
+- [Main Verify run 49801578033](https://github.com/lemadane/jql/actions/runs/49801578033)
+  and [tag Verify run 49801611725](https://github.com/lemadane/jql/actions/runs/49801611725)
+  both report success.
+- Existing `build/jitpack-verification.json` records eight successful artifact
+  verifications. JitPack downloads were not repeated during this resume.
+- `./gradlew build :jql-mcp:installDist --console=plain` passed; all 38 actionable
+  tasks were up-to-date. This was not a fresh execution of the database tests.
+- `python3 scripts/evaluate-ai.py` passed 10/10 reference-contract cases with the
+  fixture unchanged; `python3 scripts/test-ai-tools.py` passed both tests.
+  These results do not measure model quality.
+- `python3 scripts/publish-central.py validate` failed with a missing signature
+  for `io/github/lemadane/jql/0.1.0/jql-0.1.0-javadoc.jar`. No local
+  `build/central-deployment.json` exists. Central publication is not established.
+
+Updated README.md, CHANGELOG.md and PROGRESS.md to reflect the verified release.
+No library behavior changed. No upload, publication, tag, push or remote modification
+was performed during this resume. Remaining release work starts with preparing a
+signed Central bundle and validating it; external publication requires explicit
+maintainer authorization.
+
+## Authorized registry publication follow-up (2026-12-16)
+
+The user explicitly authorized publication to GitHub Packages, JitPack and Maven
+Central. Existing GitHub Packages publication was confirmed from the successful
+workflow log, including all eight artifact checksum checks. The log is saved at
+`build/github-publication-verification.log`.
+
+JitPack's live API reports `ok` for `v0.1.0`, resolving to release commit
+`c1ddf6117873370d802cf4ff3ddde2826c572355`, with both modules. Re-downloaded all
+eight POM/main/source/JavaDoc artifacts and matched their saved SHA-256 values.
+Inspected the Spring POM: its core dependency is correctly rewritten to
+`com.github.lemadane.jql:jql:v0.1.0`. Downloaded the build log to
+`build/jitpack-build.log`.
+
+The Central core POM returned HTTP 404. Central credentials and a signing key
+are configured, but the noninteractive GPG signing probe failed with `No pinentry`.
+Requested local key unlock without disclosing the passphrase. Central upload and
+publication remain pending signing; no additional publication approval is needed.
+
+## Signed Central submission (2026-12-16)
+
+After the user unlocked the existing GPG key, the noninteractive signing probe
+passed. Removed only generated `build/staging` output, then ran
+`./gradlew centralBundle -PsignWithGpg --console=plain`: **passed**, with 20
+actionable tasks (9 executed, 11 up-to-date). Local bundle validation verified
+signatures and checksums for ten payloads across core and Spring.
+
+Uploaded deployment `467e9b3e-7772-44eb-90f9-73dc5cb82776`. Central returned
+`VALIDATED` for both `io.github.lemadane:jql:0.1.0` and
+`io.github.lemadane:jql-spring:0.1.0`, with no validation errors. Central also
+reported that the organization's monthly release count is in a grace period
+through 2027-01-15; publication remains permitted during that period.
+
+Requested publication using the existing user authorization. Current deployment
+state is `PUBLISHING`; its response includes `Deployment components info not found`
+in the common errors field, but does not report a `FAILED` state. The public core
+POM still returned HTTP 404 at the last check. Public availability is not yet
+verified. State and bundle hash are saved in `build/central-deployment.json`.
+The prepared `build/verify-central-downloads.py` compares public payload and
+signature downloads with the submitted ZIP once propagation completes.
+
+## Public Central verification and installation documentation (2026-12-16)
+
+Central reports `PUBLISHED` for deployment
+`467e9b3e-7772-44eb-90f9-73dc5cb82776`. The API still includes its common
+components-info message, but actual public downloads now succeed. Downloaded all
+20 payload/signature files for core and Spring from `repo.maven.apache.org` and
+matched SHA-256 checksums against the submitted signed ZIP. Evidence is saved in
+`build/central-download-verification.json`. This supersedes the pending status
+above. No new version or duplicate deployment was created.
+
+README.md now highlights all three registries and provides Gradle installation
+examples, optional Spring coordinates and GitHub package-read authentication.
+The GitHub example excludes the project group from Maven Central so that the
+selected Jql artifacts resolve from GitHub Packages. Historical verification
+and benchmark records are unchanged.

@@ -2,6 +2,10 @@
 
 **SQL made simple for modern Java.**
 
+**Version 0.1.0 is published on [Maven Central](https://central.sonatype.com/artifact/io.github.lemadane/jql/0.1.0), [GitHub Packages](https://github.com/lemadane/jql/packages), and [JitPack](https://jitpack.io/#lemadane/jql/v0.1.0).**
+
+[Install the library](#install) · [Release downloads](https://github.com/lemadane/jql/releases/tag/v0.1.0)
+
 ```java
 var db = Jql.connect(dataSource);
 
@@ -13,7 +17,66 @@ var users = db.table("users")
 
 Jql is a Java 21 fluent JDBC library with no third-party core runtime dependencies. Supply your database's JDBC driver. It supports immutable query construction, prepared CRUD, record/field-based POJO mapping, transactions, pagination, streaming with a bounded Jql row queue, and an optional Spring adapter.
 
-**Status:** unreleased 0.1.0 implementation. SQLite and PostgreSQL have been tested locally, and the MySQL integration smoke test passes against MariaDB 10.11.14 using MySQL Connector/J 9.3.0. Oracle Database Free 26ai also passes its integration contract. Actual MySQL Community Server 8.4.13 also passes the integration contract; CI service tests are included. The full requested scope is not finished. See [ENGINEERING_REPORT.md](ENGINEERING_REPORT.md) for recorded test results and coverage, and [PROGRESS.md](PROGRESS.md) for remaining work.
+**Status:** core and optional Spring modules are published as version 0.1.0 in all three registries above. SQLite and PostgreSQL have been tested locally, and the MySQL integration smoke test passes against MariaDB 10.11.14 using MySQL Connector/J 9.3.0. Oracle Database Free 26ai also passes its integration contract. Actual MySQL Community Server 8.4.13 also passes the integration contract; CI service tests are included. The full requested scope is not finished. See [ENGINEERING_REPORT.md](ENGINEERING_REPORT.md) for recorded test results and coverage, and [PROGRESS.md](PROGRESS.md) for remaining work.
+
+## Install
+
+Use Java 21 or later and choose one registry. Supply the JDBC driver for your database; the examples below use SQLite.
+
+### Maven Central (recommended)
+
+No registry credentials or local publication are needed. [Core](https://central.sonatype.com/artifact/io.github.lemadane/jql/0.1.0) · [Spring adapter](https://central.sonatype.com/artifact/io.github.lemadane/jql-spring/0.1.0)
+
+```groovy
+repositories { mavenCentral() }
+dependencies {
+    implementation 'io.github.lemadane:jql:0.1.0'
+    // Optional Spring transaction adapter:
+    // implementation 'io.github.lemadane:jql-spring:0.1.0'
+    runtimeOnly 'org.xerial:sqlite-jdbc:3.49.1.0'
+}
+```
+
+### GitHub Packages
+
+[Published packages](https://github.com/lemadane/jql/packages) use the same coordinates. Set `GITHUB_ACTOR` to your GitHub username and `GITHUB_TOKEN` to a token with package-read access; downloads require authentication.
+
+```groovy
+repositories {
+    mavenCentral { content { excludeGroup 'io.github.lemadane' } }
+    maven {
+        url = uri('https://maven.pkg.github.com/lemadane/jql')
+        content { includeGroup 'io.github.lemadane' }
+        credentials {
+            username = System.getenv('GITHUB_ACTOR')
+            password = System.getenv('GITHUB_TOKEN')
+        }
+    }
+}
+dependencies {
+    implementation 'io.github.lemadane:jql:0.1.0'
+    // implementation 'io.github.lemadane:jql-spring:0.1.0'
+    runtimeOnly 'org.xerial:sqlite-jdbc:3.49.1.0'
+}
+```
+
+### JitPack
+
+[JitPack release v0.1.0](https://jitpack.io/#lemadane/jql/v0.1.0) uses a different group and the `v`-prefixed Git tag as its version.
+
+```groovy
+repositories {
+    mavenCentral()
+    maven { url = uri('https://jitpack.io') }
+}
+dependencies {
+    implementation 'com.github.lemadane.jql:jql:v0.1.0'
+    // implementation 'com.github.lemadane.jql:jql-spring:v0.1.0'
+    runtimeOnly 'org.xerial:sqlite-jdbc:3.49.1.0'
+}
+```
+
+For publication procedures, see [the publishing guide](docs/publishing.md). The optional MCP application is available as ZIP/TAR files in the [GitHub release](https://github.com/lemadane/jql/releases/tag/v0.1.0).
 
 ## Build and try it
 
@@ -24,21 +87,7 @@ Install a Java 21 JDK; the Gradle wrapper supplies Gradle, and the build uses th
 ./gradlew :examples:run
 ```
 
-The Gradle example creates `examples/jql-example.db`. It uses the same executable for SQLite, PostgreSQL, or MySQL, selected with `JQL_URL`, `JQL_USER`, and `JQL_PASSWORD`. To use the library locally:
-
-```sh
-./gradlew publishToMavenLocal
-```
-
-```groovy
-repositories { mavenLocal(); mavenCentral() }
-dependencies {
-    implementation 'io.github.lemadane:jql:0.1.0'
-    runtimeOnly 'org.xerial:sqlite-jdbc:3.49.1.0'
-}
-```
-
-This coordinate is prepared for publication; it is not claimed to be available from Maven Central.
+The Gradle example creates `examples/jql-example.db`. It uses the same executable for SQLite, PostgreSQL, or MySQL, selected with `JQL_URL`, `JQL_USER`, and `JQL_PASSWORD`. For local development, `./gradlew publishToMavenLocal` installs the artifacts locally; add `mavenLocal()` to your consuming project's repositories to use them.
 
 ## Ordinary synchronous Java
 
