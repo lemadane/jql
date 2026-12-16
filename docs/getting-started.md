@@ -24,7 +24,7 @@ var db = Jql.connect(dataSource, config);
 
 The settings are execution policy, maximum active database scopes, JDBC query timeout in seconds, and dialect. A null dialect triggers metadata detection at connection initialization. A fifth optional argument accepts a QueryListener. A timeout of zero uses the driver's unlimited behavior. Timeout enforcement and cancellation depend on the driver.
 
-Built-in dialects cover PostgreSQL, MySQL and SQLite. A custom implementation may implement `SqlDialect`. Unsupported databases fail explicitly at detection. MySQL FULL JOIN and SQLite RIGHT/FULL JOIN are rejected conservatively before execution. SQLite parameter limits use a portable conservative bound of 999.
+Built-in dialects cover PostgreSQL, MySQL, SQLite and Oracle 26ai. See [Oracle support and limits](oracle-local.md). A custom implementation may implement `SqlDialect`. Unsupported databases fail explicitly at detection. MySQL FULL JOIN and SQLite RIGHT/FULL JOIN are rejected conservatively before execution. SQLite parameter limits use a portable conservative bound of 999.
 
 ## Examples
 

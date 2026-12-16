@@ -32,10 +32,12 @@ jobs:
             21
             ${{ matrix.java }}
       - uses: gradle/actions/setup-gradle@v4
-      - run: ./gradlew build centralBundle -PtestJavaVersion=${{ matrix.java }} -PspringBootVersion=${{ matrix.spring }}
+      - run: ./gradlew build centralBundle :jql-mcp:installDist -PtestJavaVersion=${{ matrix.java }} -PspringBootVersion=${{ matrix.spring }}
         env:
           JQL_POSTGRES_URL: jdbc:postgresql://localhost:5432/postgres?user=postgres&password=jql_test_only
           JQL_MYSQL_URL: jdbc:mysql://localhost:3306/jql?user=root&password=jql_test_only&allowPublicKeyRetrieval=true&useSSL=false
+      - run: python3 scripts/evaluate-ai.py
+      - run: python3 scripts/test-ai-tools.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -44,3 +46,5 @@ jobs:
             build/reports
             jql-spring/build/reports
             build/distributions
+            jql-mcp/build/reports
+            build/ai-evaluation.json

@@ -1,6 +1,6 @@
 # Implementation progress
 
-Status: **tested, resumable implementation; the complete requested specification is not finished**. No artifacts have been published, no remote release created, and no Git remote configured. The original acceptance contract is preserved in docs/REQUIREMENTS.txt.
+Status: **tested, resumable implementation; the complete requested specification is not finished**. No public artifacts or releases were found in the latest registry verification. The GitHub remote is configured and the initial commit is pushed; the initial hosted Verify workflow failed. The original acceptance contract is preserved in docs/REQUIREMENTS.txt.
 
 ## Virtual-thread requirement update
 
@@ -17,7 +17,7 @@ The latest user requirement supersedes the original caller-thread option in docs
 | 5 Compatibility | Real SQLite and PostgreSQL CRUD/keys/transactions; MySQL smoke contract passed on MariaDB 10.11.14; actual MySQL 8.4.13 integration contract passed | broader cross-database schema/temporal/cancellation matrix |
 | 6 Schema/migrations | Create/drop/rename/metadata/indexes, column DSL, primary/unique/reference constraints, lock/checksum/history/rollback migrations | alterTable, arbitrary autoIncrement modifier, composite foreign keys/custom types, MySQL partial-DDL recovery, stronger first-run initialization-race handling |
 | 7 Enterprise | Spring transaction adapter and Boot 3.5/4 tests; cancellation, cleanup and concurrency tests; eager-query listener; JMH module | Complete stream/batch/key listener events, fault injection around failed rollback/commit/state restoration, shared-server/pool benchmark campaigns |
-| 8 Release | Guides, runnable examples, JavaDoc/source/main JARs and POMs, unsigned Central bundle, CI, coverage gate | JavaDoc tag/warning cleanup, maintainer API/security audit, signed Central validation and namespace ownership, actual hosted CI/MySQL execution and JitPack verification |
+| 8 Release | Guides, runnable examples, JavaDoc/source/main JARs and POMs, unsigned Central bundle, CI, coverage gate | JavaDoc tag/warning cleanup, maintainer API/security audit, signed Central validation and namespace ownership, successful hosted CI and JitPack verification |
 
 ## Design and behavioral limits
 
@@ -33,11 +33,11 @@ The latest user requirement supersedes the original caller-thread option in docs
 - Core observers currently cover eager SELECT and ordinary updates, not every batch/generated-key/stream path.
 - Default virtual dispatch blocks the platform caller and does not imply higher throughput.
 
-## Verification environment
+## Historical verification environment
 
 Initial workspace was empty. A local Git repository was initialized without committing or pushing. Installed JDKs: Corretto 21.0.9 and 25.0.2. Real temporary SQLite files use sqlite-jdbc 3.49.1.0. A private PostgreSQL 16 cluster was created under ignored build/postgres-data on loopback port 55439, separate from the existing system server. It is stopped after verification.
 
-Docker is unavailable; rootless Podman is now installed. At the user's request, the existing MySQL integration smoke test was run successfully against an isolated MariaDB 10.11.14 instance on loopback port 53316, using MySQL Connector/J 9.3.0 and Java 21. The server and temporary database files were removed afterward; the system MariaDB instance was untouched. This verifies the tested MariaDB compatibility paths, not actual MySQL behavior. CI defines an actual MySQL 8.4 service, but hosted CI has not been run in this session.
+Docker is unavailable; rootless Podman is now installed. At the user's request, the existing MySQL integration smoke test was run successfully against an isolated MariaDB 10.11.14 instance on loopback port 53316, using MySQL Connector/J 9.3.0 and Java 21. The server and temporary database files were removed afterward; the system MariaDB instance was untouched. This verifies the tested MariaDB compatibility paths, not actual MySQL behavior. At that checkpoint, CI defined an actual MySQL 8.4 service but hosted CI had not run. The subsequent initial GitHub Verify run failed.
 
 Final measured results and commands are recorded in ENGINEERING_REPORT.md. JaCoCo includes all core production classes without exclusions and enforces 90% line coverage. Core runtime dependency verification uses both jdeps and the generated POM.
 
@@ -57,3 +57,19 @@ Oracle AI Database 26ai Free 23.26.4.0.0 was installed from Oracle's official co
 ## Actual MySQL verification
 
 MySQL Community Server 8.4.13 is installed in the persistent `jql-mysql84` container on loopback port 53306. Its integration test and the Oracle test passed together with the core check/coverage gate. MySQL verification is no longer pending. See [setup](docs/mysql-local.md) and ENGINEERING_REPORT.md for details.
+
+## AI integration gateway
+
+Added a dependency-free structured read gateway with approved-schema discovery, placeholder SQL preview, table/column policies, mandatory equality predicates, bounded row requests, and sanitized outcome audit events. Added AGENTS.md, an integration guide, and a JSON Schema for tool adapters. Policies remain application-owned. The subsequent optional MCP service supplies authenticated HTTP transport and provider-neutral evaluation tooling; see below. Verification is recorded in ENGINEERING_REPORT.md.
+
+
+## MCP service and provider-neutral evaluation
+
+Added the optional `jql-mcp` application using the official SDK's 2026-07-28 protocol.
+It exposes discover/preview/select tools on loopback HTTP, authenticates provisioned
+service credentials on every request, applies per-client policies, and enforces
+request/response, concurrency and per-client rate limits. Includes private credential
+setup, deployment templates and a ten-case evaluator for reference requests or externally
+generated model predictions. Per user instruction, no paid model calls were made.
+Build/test evidence is recorded in ENGINEERING_REPORT.md. Public deployment and OAuth
+identity-provider integration are environment-specific operations, not performed here.

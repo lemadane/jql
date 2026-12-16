@@ -34,3 +34,11 @@ MigrationManager snapshots an explicit ordered registry, validates supplied sour
 - examples-spring: runnable Spring REST application.
 
 See PROGRESS.md for verified behavior and gaps relative to docs/REQUIREMENTS.txt. Compilation and passing coverage gates do not by themselves certify completion of the full specification.
+
+
+The optional `jql-mcp` application sits above AgentQueryGateway. Jetty admission and
+credential checks attach a server-owned principal to the SDK transport context; the
+MCP tool repository resolves that principal's immutable gateway policy on every call.
+The service does not expose Jql/JDBC or raw SQL to clients. MCP/HTTP/JSON dependencies
+remain outside the core artifact. The reference evaluation starts the packaged service
+against an isolated SQLite fixture and records results without calling a model provider.

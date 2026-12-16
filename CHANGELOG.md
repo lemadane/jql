@@ -9,3 +9,17 @@ Not published. See PROGRESS.md for verification evidence and incomplete requirem
 SQL execution now always uses virtual threads. `CALLER_THREAD` was replaced by `VIRTUAL_THREAD_BOUND`; integrations preserve transactions already on virtual threads. The Spring adapter rejects platform-thread transactions before executing SQL, and the Boot REST sample enables virtual request threads.
 
 Added Oracle Database 26ai dialect detection, generated keys, pagination, table aliases, MERGE upsert, duplicate-tolerant inserts, savepoint handling and an opt-in Oracle integration contract. See docs/oracle-local.md for the supported scope and limitations.
+
+## Unreleased — AI integration
+
+- Added AgentQueryGateway for policy-constrained structured reads, approved-schema discovery, SQL preview, row caps, mandatory filters and sanitized audit events.
+- Added agent development guidance, a tool request JSON Schema, integration documentation and security regression tests.
+- Corrected current GitHub/CI status and Oracle dialect documentation.
+
+## Unreleased — MCP service
+
+- Added optional `jql-mcp` HTTP application with authenticated per-client policies,
+  bounded payloads, rate/concurrency admission and sanitized request auditing.
+- Added official MCP client integration tests, deployment templates, private credential
+  setup and provider-neutral reference/model-prediction evaluation tooling.
+- Added the reference evaluation to CI; no paid model calls are made.

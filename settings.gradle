@@ -1,3 +1,4 @@
 rootProject.name = 'jql'
 include 'jql-spring', 'benchmarks', 'examples'
 include 'examples-spring'
+include 'jql-mcp'

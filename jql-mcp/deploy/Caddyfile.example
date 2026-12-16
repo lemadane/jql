@@ -1,0 +1,7 @@
+# Replace the example domain; add it to allowedHosts in the service configuration.
+mcp.example.com {
+    request_body {
+        max_size 64KB
+    }
+    reverse_proxy 127.0.0.1:8087
+}

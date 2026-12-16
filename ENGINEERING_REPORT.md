@@ -67,7 +67,7 @@ Final Java 25 runtime / Boot 4 verification: `./gradlew test jacocoTestCoverageV
 
 Reports: `build/reports/tests/test/index.html`, `build/reports/jacoco/test/html/index.html`, and `jql-spring/build/reports/tests/test/index.html`. Final logs: `build/final-build.log` and `build/final-java25-boot4.log`. JavaDoc generation succeeds with missing-tag warnings; Java 25 JDBC tests emit driver native-access warnings.
 
-## Build and publication readiness
+## Initial build and publication readiness
 
 ```sh
 ./gradlew build
@@ -76,10 +76,81 @@ Reports: `build/reports/tests/test/index.html`, `build/reports/jacoco/test/html/
 ./gradlew :examples-spring:run
 ```
 
-Artifacts include `build/libs/jql-0.1.0.jar`, sources/JavaDoc JARs, the optional Spring artifacts, and `build/distributions/jql-0.1.0-central-bundle.zip`. The bundle contains both Maven coordinates and checksums. It is **unsigned without SIGNING_KEY/SIGNING_PASSWORD** and has not been submitted to Central. GitHub Packages configuration and JitPack configuration are present; remote publication, remote JitPack validation and hosted CI execution have not occurred. No commits, pushes or external releases were created.
+Artifacts include `build/libs/jql-0.1.0.jar`, sources/JavaDoc JARs, the optional Spring artifacts, and `build/distributions/jql-0.1.0-central-bundle.zip`. The bundle contains both Maven coordinates and checksums. It is **unsigned without SIGNING_KEY/SIGNING_PASSWORD** and has not been submitted to Central. GitHub Packages configuration and JitPack configuration are present; remote publication, remote JitPack validation and hosted CI execution have not occurred. At that checkpoint no commits, pushes or external releases had been created. The initial commit has since been pushed; no public package publication or GitHub release was found in the subsequent live verification.
 
 ## Known limitations and outstanding work
 
 Driver-aware network streaming and transaction/caller-thread stream support; general fluent subquery/advanced join variants; setter-only JavaBeans and large-object mapping; schema alteration, custom types and composite foreign keys; MySQL nontransactional migration recovery; complete listener event coverage; transaction/pool fault-injection tests; full comparative benchmarks; JavaDoc cleanup and final API/security/publication review remain outstanding.
 
 The current implementation rejects or documents unsupported operations instead of providing placeholder success results. Schema/session behavior, cancellation latency, UUID storage and temporal conversion still depend on drivers. Virtual dispatch blocks platform callers and is not a throughput claim. See [PROGRESS.md](PROGRESS.md) for the ordered resume plan and [docs/publishing.md](docs/publishing.md) for release prerequisites.
+
+
+## AI integration verification (2026-12-16)
+
+Added `AgentQueryGateway`, a dependency-free structured SELECT boundary with immutable
+trusted table/column policies, mandatory equality predicates, approved-schema discovery,
+placeholder SQL preview, row caps, and sanitized audit events/errors. Added agent
+instructions, a JSON request schema, and integration/security guidance. The gateway
+exposes neither arbitrary SQL nor writes; database privileges and authentication remain
+application responsibilities.
+
+`./gradlew build --console=plain` passed on the Java 21 toolchain. Core: **42 discovered,
+39 passed, 3 skipped, 0 failures/errors**. The skipped tests are PostgreSQL, MySQL and
+Oracle because no server endpoints were supplied for this run. Spring: **3 passed**.
+The **7 new gateway tests passed**. Core line coverage: **90.23% (1090/1208 lines)**;
+the 90% gate passed. JavaDoc generation retains missing-tag warnings.
+
+Gateway execution/security tests use real SQLite. SQL preview tests cover SQLite,
+PostgreSQL, MySQL and Oracle rendering without server access. They are not a model
+quality evaluation or cross-server execution result. JSON Schema syntax and
+`git diff --check` also passed. Full build log: `build/ai-readiness-build.log`.
+No hosted MCP transport, model success-rate measurement, publication or benchmark
+campaign was performed as part of this change.
+
+
+## MCP service verification (2026-12-16)
+
+Implemented the optional `jql-mcp` application using official MCP Java SDK 2.2.1 and
+Jetty 12.1.16. Protocol revision: 2026-07-28. The service supports provisioned bearer
+credentials with hashes stored in trusted configuration, separate client policies,
+loopback-only binding, host/origin validation, request/response limits, rate/concurrency
+admission and sanitized HTTP audits. Added private configuration generation, deployment
+templates and provider-neutral evaluation tooling. Core runtime dependencies remain
+unchanged. The service-client authentication mode does not include browser OAuth flows.
+
+Executed checks:
+
+- `./gradlew build :jql-mcp:installDist --console=plain`: **passed**. Core and Spring
+  checks remained up-to-date and passing; the new HTTP suite passed all **9 tests**.
+  Combined recorded suite results: **51 passed, 3 skipped, 0 failures/errors**. The
+  three skips are the core real-server tests without configured endpoints.
+- `./gradlew :jql-mcp:test -PtestJavaVersion=25 --console=plain`: **9 passed** on Java 25.
+  The preceding full build used Java 21. The SQLite driver emits a native-access warning
+  on Java 25; it did not fail the tests.
+- The official SDK client successfully discovered the server, listed all three tools
+  and called `jql_select` over real loopback HTTP against SQLite.
+- Tests rejected missing/invalid credentials, cross-tenant/hidden-column access, raw
+  SQL/unknown fields, malformed/duplicate JSON, disallowed hosts/origins, fixed-length
+  and chunked oversized bodies, excessive rates, and concurrent admission overflow.
+  Oversized results returned an error without partial rows; database errors were sanitized.
+- `python3 scripts/evaluate-ai.py`: **10/10 reference-contract cases passed**, with
+  the fixture database unchanged. No model calls were made. Results include a dataset
+  hash in `build/ai-evaluation.json`.
+- `python3 scripts/test-ai-tools.py`: **2 passed**, covering private file permissions,
+  token/hash consistency, refusal to overwrite credentials, synthetic prediction scoring,
+  detection of deliberately wrong output, and missing-case rejection. These synthetic
+  predictions are scorer tests, not measured model output.
+- Core coverage remains **90.23% (1090/1208 lines)**. The optional service is covered by
+  integration tests but is not included in the core coverage percentage.
+- `git diff --check` passed. CI now includes service build/tests and provider-neutral
+  evaluations; the updated workflow has not been run on GitHub in this change.
+
+Logs: `build/ai-service-build.log`, `build/mcp-java25-tests.log`; service test report:
+`jql-mcp/build/reports/tests/test/index.html`. The generated application distribution
+is under `jql-mcp/build/distributions` and the runnable installation under
+`jql-mcp/build/install/jql-mcp`.
+
+Per user preference, no paid model calls were made. No public endpoint, OAuth provider,
+external release or package publication was provisioned. The real-server matrix and
+production infrastructure still require their actual deployment environment; the
+local SQLite/HTTP evidence is not presented as verification of those environments.

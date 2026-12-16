@@ -111,6 +111,16 @@ Always close streams, especially after early termination. Jql bounds its row que
 
 A platform caller still blocks while waiting. Virtual threads do not automatically improve throughput or make SQL faster. Connection pools remain useful; thread-local application context is not automatically propagated.
 
+## AI integration
+
+For AI coding agents, see [AGENTS.md](AGENTS.md). Applications can expose the
+read-only `AgentQueryGateway` with table/column allowlists, mandatory tenant filters,
+row limits and sanitized audit events. See [AI integration](docs/ai-integration.md)
+for the structured tool contract and limits. The optional [MCP service](docs/mcp-service.md)
+adds an authenticated HTTP endpoint, per-client policies, rate/concurrency controls,
+and provider-neutral evaluation tooling. Build it with `./gradlew :jql-mcp:installDist`.
+Model-quality scores require externally generated predictions; no paid model calls are made.
+
 ## Guides
 
 - [Getting started and configuration](docs/getting-started.md)
