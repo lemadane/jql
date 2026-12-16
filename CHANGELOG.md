@@ -23,3 +23,10 @@ Added Oracle Database 26ai dialect detection, generated keys, pagination, table 
 - Added official MCP client integration tests, deployment templates, private credential
   setup and provider-neutral reference/model-prediction evaluation tooling.
 - Added the reference evaluation to CI; no paid model calls are made.
+
+## Release publishing
+
+- Added a tag-driven GitHub Packages workflow for core and Spring, with downloaded
+  artifact checksum verification and MCP release distributions.
+- Added local GPG signing support and Central bundle validation/upload/status/publish
+  tooling using existing user credentials without exposing secrets.

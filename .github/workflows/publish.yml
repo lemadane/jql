@@ -1,0 +1,93 @@
+name: Publish release
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing release tag (for example v0.1.0)
+        required: true
+        type: string
+concurrency:
+  group: publish-${{ inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+permissions:
+  contents: read
+jobs:
+  github-packages:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      packages: write
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: jql_test_only
+        ports: ['5432:5432']
+        options: --health-cmd pg_isready --health-interval 10s --health-timeout 5s --health-retries 5
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: jql_test_only
+          MYSQL_DATABASE: jql
+        ports: ['3306:3306']
+        options: --health-cmd="mysqladmin ping -pjql_test_only" --health-interval=10s --health-timeout=5s --health-retries=10
+    env:
+      RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+          fetch-depth: 0
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build and test release
+        run: ./gradlew build :jql-mcp:installDist generatePomFileForMavenJavaPublication --console=plain
+        env:
+          JQL_POSTGRES_URL: jdbc:postgresql://localhost:5432/postgres?user=postgres&password=jql_test_only
+          JQL_MYSQL_URL: jdbc:mysql://localhost:3306/jql?user=root&password=jql_test_only&allowPublicKeyRetrieval=true&useSSL=false
+      - name: Validate release tag
+        run: |
+          python3 - <<'PY'
+          import os, subprocess, xml.etree.ElementTree as E
+          root = E.parse('build/publications/mavenJava/pom-default.xml').getroot()
+          version = root.findtext('{http://maven.apache.org/POM/4.0.0}version')
+          tag = os.environ['RELEASE_TAG']
+          if tag != 'v' + version:
+              raise SystemExit('Tag must match the Maven publication version')
+          tags = subprocess.check_output(['git', 'tag', '--points-at', 'HEAD'], text=True).splitlines()
+          if tag not in tags:
+              raise SystemExit('Release tag does not point to the checked-out commit')
+          PY
+      - run: python3 scripts/evaluate-ai.py
+      - run: python3 scripts/test-ai-tools.py
+      - name: Publish both Maven artifacts to GitHub Packages
+        run: ./gradlew :publishMavenJavaPublicationToGitHubPackagesRepository :jql-spring:publishMavenJavaPublicationToGitHubPackagesRepository --console=plain
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Download and verify published artifacts
+        run: python3 scripts/verify-github-packages.py
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Create release and upload MCP distributions
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if ! gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            gh release create "$RELEASE_TAG" --verify-tag --title "Jql $RELEASE_TAG" --notes-file docs/release-notes-0.1.0.md
+          fi
+          gh release upload "$RELEASE_TAG" jql-mcp/build/distributions/*.zip jql-mcp/build/distributions/*.tar --clobber
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: release-verification-${{ inputs.tag || github.ref_name }}
+          path: |
+            build/reports
+            jql-spring/build/reports
+            jql-mcp/build/reports
+            build/ai-evaluation.json
+            build/github-package-verification.json
